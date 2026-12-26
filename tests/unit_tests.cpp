@@ -151,6 +151,22 @@ void testOfflinePlan()
     const auto plan = process.readAllStandardOutput();
     check(plan.contains("/dev/sda2") && plan.contains("fstab") && plan.contains("update-initramfs"),
           "plan should identify the target, optional boot filesystem and target tools");
+
+    // The chosen ESP supplies the EFI mount even without --esp-device.
+    process.start(QStringLiteral(TEST_CLI_PATH),
+                  {"--action", "install", "--dry-run", "--target", "esp", "--location", "/dev/nvme0n1p1",
+                   "--boot-device", "nvme0n1p2", "--root", "nvme0n1p3"});
+    check(process.waitForFinished(3000) && process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0,
+          "offline EFI install plan should succeed");
+    const auto efi = process.readAllStandardOutput();
+    const auto root = efi.indexOf("/dev/nvme0n1p3");
+    const auto boot = efi.indexOf("/dev/nvme0n1p2 at <target>/boot\n");
+    const auto esp = efi.indexOf("/dev/nvme0n1p1 at <target>/boot/efi");
+    const auto install = efi.indexOf("--efi-directory=/boot/efi");
+    check(root >= 0 && root < boot && boot < esp && esp < install,
+          "EFI plan should prepare root, mount /boot, mount the selected ESP and only then install GRUB");
+    check(!efi.contains("fstab") && !efi.contains("i386-pc"),
+          "explicit boot devices should override fstab and avoid a BIOS installation");
 }
 
 void testCliParser()

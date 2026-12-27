@@ -86,6 +86,7 @@ int CliController::run()
     parser.addOptions({dryRunOpt, nonIntOpt, actionOpt, targetOpt, locationOpt, rootOpt, bootDevOpt, espDevOpt, pathOpt, forceOpt, verboseOpt, quietOpt});
     parser.addOption(QCommandLineOption({"c", "cli"}, "Force CLI mode"));
     parser.process(QCoreApplication::arguments());
+    dryRun = parser.isSet(dryRunOpt);
 
     // Validate conflicting options
     if (parser.isSet(verboseOpt) && parser.isSet(quietOpt)) {
@@ -140,7 +141,7 @@ int CliController::run()
         }
 
         BootRepairOptions opt;
-        opt.dryRun = parser.isSet(dryRunOpt);
+        opt.dryRun = dryRun;
         const QString target = parser.value(targetOpt).toLower();
         if (action == "install") {
             if (target == "mbr") opt.target = GrubTarget::Mbr;
@@ -293,7 +294,7 @@ int CliController::run()
         opt.target = (target == 0 ? GrubTarget::Mbr : (target == 1 ? GrubTarget::Esp : GrubTarget::Root));
         opt.location = location;
         opt.root = root;
-        opt.dryRun = parser.isSet(dryRunOpt);
+        opt.dryRun = dryRun;
         if (opt.target == GrubTarget::Esp) {
             opt.espDevice = "/dev/" + location;
         }
@@ -310,7 +311,7 @@ int CliController::run()
             if (rootIdx == -1) continue; // back
         BootRepairOptions opt;
         opt.root = "/dev/" + parts.at(rootIdx).split(' ').first();
-        opt.dryRun = parser.isSet(dryRunOpt);
+        opt.dryRun = dryRun;
         const bool ok = engine.repairGrub(opt);
         Q_UNUSED(ok);
         continue;
@@ -323,7 +324,7 @@ int CliController::run()
             if (rootIdx == -1) continue; // back
         BootRepairOptions opt;
         opt.root = "/dev/" + parts.at(rootIdx).split(' ').first();
-        opt.dryRun = parser.isSet(dryRunOpt);
+        opt.dryRun = dryRun;
         const bool ok = engine.regenerateInitramfs(opt);
         Q_UNUSED(ok);
         continue;
@@ -352,7 +353,7 @@ int CliController::run()
             BootRepairOptions opt;
             opt.location = device.section(' ', 0, 0);
             opt.backupPath = path;
-            opt.dryRun = parser.isSet(dryRunOpt);
+            opt.dryRun = dryRun;
             if (restoring) {
                 out << QObject::tr("Overwrite the first 446 bytes of %1? [y/N] ").arg(choices.at(index)) << Qt::flush;
                 const QString ans = readAnswer(in).toLower();

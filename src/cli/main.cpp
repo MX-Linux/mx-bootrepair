@@ -21,7 +21,7 @@ int main(int argc, char* argv[])
 
     CliController controller;
     const int code = controller.run();
-    if (AppInit::shouldPersistLog()) {
+    if (!controller.isDryRun() && AppInit::shouldPersistLog()) {
         Cmd().copyLogAsRoot(QuietMode::Yes);
     }
     return code;

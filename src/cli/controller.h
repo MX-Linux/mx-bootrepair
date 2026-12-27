@@ -9,4 +9,8 @@ class CliController : public QObject {
 public:
     explicit CliController(QObject* parent = nullptr);
     int run();
+    [[nodiscard]] bool isDryRun() const { return dryRun; }
+
+private:
+    bool dryRun = false;
 };

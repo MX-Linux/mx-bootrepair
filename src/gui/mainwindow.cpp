@@ -582,6 +582,11 @@ void MainWindow::targetSelection()
 {
     ui->comboLocation->clear();
     ui->comboRoot->setEnabled(true);
+    if (ui->radioRegenerateInitramfs->isChecked()) {
+        guessPartition();
+        ui->buttonApply->setEnabled(!ui->comboRoot->currentText().isEmpty());
+        return;
+    }
     ui->buttonApply->setEnabled(true);
     // add only disks
     if (ui->radioGrubMbr->isChecked()) {
@@ -634,6 +639,8 @@ void MainWindow::buttonApply_clicked()
         ui->locationLabel->setVisible(showLocation);
         if (ui->radioBak->isChecked() || ui->radioRestoreBak->isChecked()) {
             ui->radioGrubMbr->setChecked(true);
+        } else if (ui->raidoRepair->isChecked()) {
+            ui->radioGrubRoot->setChecked(true);
         }
         targetSelection();
         ui->stackedWidget->setCurrentWidget(ui->selectionPage);
@@ -652,8 +659,6 @@ void MainWindow::buttonApply_clicked()
             ui->radioGrubRoot->hide();
             ui->radioGrubMbr->hide();
             ui->radioGrubEsp->hide();
-            ui->radioGrubRoot->setChecked(true);
-            targetSelection();
         } else if (ui->radioRegenerateInitramfs->isChecked()) {
             ui->bootMethodGroup->setTitle(tr("Select initramfs options"));
             ui->grubInsLabel->hide();

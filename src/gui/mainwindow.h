@@ -65,6 +65,7 @@ private:
     bool handleElevationFailure();
     void installGRUB();
     void regenerateInitramfs();
+    [[nodiscard]] bool hasBootRecordTarget() const;
     void refresh();
     void repairGRUB();
     void restoreBR(const QString &filename);

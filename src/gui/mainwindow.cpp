@@ -123,12 +123,6 @@ MainWindow::MainWindow(QWidget *parent)
 
     setWindowFlags(Qt::Window); // for the close, min and max buttons
     refresh();
-    const bool uefi = BootRepairEngine::isUefi();
-    if (uefi) {
-        ui->radioGrubEsp->setChecked(true);
-        ui->radioGrubMbr->setChecked(false);
-    }
-    ui->radioGrubEsp->setDisabled(!uefi);
     addDevToList();
     guessPartition();
 }
@@ -156,6 +150,9 @@ void MainWindow::refresh()
     ui->radioGrubRoot->show();
     ui->radioGrubMbr->show();
     ui->radioGrubEsp->show();
+    const bool uefi = BootRepairEngine::isUefi();
+    ui->radioGrubEsp->setEnabled(uefi);
+    (uefi ? ui->radioGrubEsp : ui->radioGrubMbr)->setChecked(true);
     ui->rootLabel->hide();
     ui->comboRoot->hide();
     ui->buttonApply->setText(tr("Next"));
@@ -600,6 +597,16 @@ void MainWindow::targetSelection()
         guessPartition();
         setEspDefaults();
     }
+    if (ui->radioBak->isChecked() || ui->radioRestoreBak->isChecked()) {
+        ui->buttonApply->setEnabled(hasBootRecordTarget());
+    }
+}
+
+bool MainWindow::hasBootRecordTarget() const
+{
+    const QString location = ui->comboLocation->currentText();
+    return !location.isEmpty() && ((ui->radioGrubMbr->isChecked() && ListDisk.contains(location))
+                                   || (ui->radioGrubRoot->isChecked() && ListPart.contains(location)));
 }
 
 void MainWindow::outputAvailable(const QString &output)
@@ -625,6 +632,9 @@ void MainWindow::buttonApply_clicked()
         const bool showLocation = !ui->radioRegenerateInitramfs->isChecked();
         ui->comboLocation->setVisible(showLocation);
         ui->locationLabel->setVisible(showLocation);
+        if (ui->radioBak->isChecked() || ui->radioRestoreBak->isChecked()) {
+            ui->radioGrubMbr->setChecked(true);
+        }
         targetSelection();
         ui->stackedWidget->setCurrentWidget(ui->selectionPage);
 
@@ -690,6 +700,9 @@ void MainWindow::buttonApply_clicked()
                 return;
             }
             regenerateInitramfs();
+        } else if (!hasBootRecordTarget()) {
+            QMessageBox::critical(this, tr("Error"), tr("No location was selected."));
+            return;
         } else if (ui->radioBak->isChecked()) {
             QString filename = QFileDialog::getSaveFileName(this, tr("Select backup file name"));
             if (filename.isEmpty()) {
